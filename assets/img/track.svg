@@ -1,0 +1,10 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 560">
+<rect width="440" height="560" fill="#be472c"/>
+<defs><g id="lane">
+<path d="M0 0V560" stroke="#fff3dc" stroke-width="4"/>
+<path d="M55 202v134" stroke="#60271e" stroke-width="9"/>
+<path d="M49 238H23v32h26zm12 48h26v32H61z" fill="#183843" stroke="#f2cd69" stroke-width="4"/>
+<path d="M55 140V60m-15 15 15-15 15 15" fill="none" stroke="#ffce98" stroke-width="4"/></g></defs>
+<use href="#lane"/><use href="#lane" x="110"/><use href="#lane" x="220"/><use href="#lane" x="330"/>
+<path d="M0 181H440M0 477H440" stroke="#fff3dc" stroke-width="8"/>
+<text y="435" font-family="Arial,sans-serif" font-size="74" font-weight="bold" fill="#fff3dc" text-anchor="middle"><tspan x="55">1</tspan><tspan x="165">2</tspan><tspan x="275">3</tspan><tspan x="385">4</tspan></text></svg>
