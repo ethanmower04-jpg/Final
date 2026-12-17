@@ -1,0 +1,179 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quickdraw | Reaction Game</title>
+  <style>
+    :root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      color: #f5f7ff;
+      background: radial-gradient(ellipse at top, #283257, #111522 65%);
+    }
+    main {
+      width: min(100%, 470px);
+      padding: clamp(20px, 6vw, 40px);
+      border: 1px solid #3c4562;
+      border-radius: 28px;
+      background: #191f31;
+      box-shadow: 0 24px 75px #07091288;
+      text-align: center;
+    }
+    h1 { margin: 0; font-size: clamp(2.4rem, 10vw, 4rem); letter-spacing: -.07em; line-height: 1; }
+    .instructions, .round { color: #b9c3dc; }
+    .instructions { margin: 16px 0 24px; }
+    .scoreboard { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
+    .scoreboard div { padding: 10px; border-radius: 14px; background: #242c43; }
+    dt { color: #c5cfe6; }
+    dd { margin: 0; font-size: 1.75rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .round { margin: 20px 0 0; font-size: .85rem; }
+    .status { min-height: 3em; margin: 6px 0 16px; display: grid; place-items: center; }
+    button {
+      width: 100%;
+      min-height: 84px;
+      padding: 12px;
+      border: 0;
+      border-radius: 16px;
+      color: #101526;
+      background: #aebdff;
+      box-shadow: 0 5px #6978bd;
+      font: inherit;
+      font-size: 1.25rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    button:active { transform: translateY(3px); box-shadow: 0 2px #6978bd; }
+    button:focus-visible { outline: 3px solid white; outline-offset: 5px; }
+    button[data-phase="waiting"] { background: #ffba9d; box-shadow: 0 5px #a96147; }
+    button[data-phase="go"] { background: #7af0af; box-shadow: 0 5px #378857, 0 0 26px #7af0af44; }
+  </style>
+</head>
+<body>
+  <main>
+    <a style="color:#c5cfe6;display:block;margin-bottom:16px" href="fromscratch.html">← Back to the sprint</a>
+    <h1>Quickdraw</h1>
+    <p class="instructions">Wait for GO, then hit the button before the computer. Jump early and you lose the round. Best of three wins.</p>
+    <dl class="scoreboard" aria-label="Score">
+      <div><dt>You</dt><dd id="player-score">0</dd></div>
+      <div><dt>Computer</dt><dd id="computer-score">0</dd></div>
+    </dl>
+    <p class="round" id="round">Round 1 of 3</p>
+    <p class="status" id="status" role="status">Ready when you are.</p>
+    <button id="action" type="button" data-phase="ready">Start round</button>
+    <p id="best">Session best · —</p>
+    <label>Opponent
+      <select id="speed">
+        <option value="500">Warm-up</option>
+        <option value="330" selected>Competitive</option>
+        <option value="220">Elite</option>
+      </select>
+    </label>
+  </main>
+  <script>
+    const totalRounds = 3;
+    const action = document.querySelector('#action');
+    const status = document.querySelector('#status');
+    const roundLabel = document.querySelector('#round');
+    const playerScore = document.querySelector('#player-score');
+    const computerScore = document.querySelector('#computer-score');
+
+    let round = 1;
+    let playerWins = 0;
+    let computerWins = 0;
+    let timer;
+    let goTime;
+    let computerDelay;
+    let best = Infinity;
+    const speed = document.querySelector('#speed');
+
+    function setPhase(phase, label) {
+      action.dataset.phase = phase;
+      action.textContent = label;
+    }
+
+    function startRound() {
+      speed.disabled = true;
+      roundLabel.textContent = 'Round ' + round + ' of ' + totalRounds;
+      status.textContent = 'Wait for the signal.';
+      setPhase('waiting', 'Wait…');
+
+      timer = setTimeout(() => {
+        computerDelay = Number(speed.value) + Math.floor(Math.random() * 221);
+        goTime = performance.now();
+        status.textContent = 'GO!';
+        setPhase('go', 'GO!');
+        timer = setTimeout(computerWinsRace, computerDelay);
+      }, 950 + Math.random() * 1600);
+    }
+
+    function computerWinsRace() {
+      finishRound(false, 'Computer reacted in ' + computerDelay + ' ms.');
+    }
+
+    function finishRound(playerWon, message) {
+      clearTimeout(timer);
+      if (playerWon) {
+        playerScore.textContent = ++playerWins;
+      } else {
+        computerScore.textContent = ++computerWins;
+      }
+
+      if (playerWins === 2 || computerWins === 2) {
+        speed.disabled = false;
+        const winner = playerWins > computerWins ? 'You win the match!' : 'Computer wins the match!';
+        status.textContent = message + ' ' + winner;
+        setPhase('finished', 'Play again');
+      } else {
+        status.textContent = message;
+        setPhase('between', 'Next round');
+      }
+    }
+
+    action.addEventListener('click', () => {
+      switch (action.dataset.phase) {
+        case 'ready':
+          startRound();
+          break;
+        case 'waiting':
+          finishRound(false, 'Too soon! Computer takes the round.');
+          break;
+        case 'go': {
+          const reaction = performance.now() - goTime;
+          if (reaction < computerDelay) {
+            best = Math.min(best, Math.round(reaction));
+            document.querySelector('#best').textContent = 'Session best · ' + best + ' ms';
+            finishRound(true, 'You win the round in ' + Math.round(reaction) + ' ms!');
+          } else {
+            computerWinsRace();
+          }
+          break;
+        }
+        case 'between':
+          round += 1;
+          startRound();
+          break;
+        case 'finished':
+          round = 1;
+          playerWins = 0;
+          computerWins = 0;
+          playerScore.textContent = '0';
+          computerScore.textContent = '0';
+          startRound();
+          break;
+      }
+    });
+
+    action.addEventListener('keydown', (event) => {
+      if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+      }
+    });
+  </script>
+</body>
+</html>
